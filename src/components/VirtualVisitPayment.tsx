@@ -96,7 +96,7 @@ const tabContent: Record<MethodId, React.ReactNode> = {
     <div>
       <p className="text-warm-gray mb-2">Send your donation via Zelle to</p>
       <p className="text-terra font-semibold text-lg">
-        donkeydreamssanctuary@gmail.com
+        amber@donkeydreams.org
       </p>
     </div>
   ),

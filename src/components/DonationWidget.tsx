@@ -89,9 +89,9 @@ export default function DonationWidget() {
                   Zelle
                 </span>
                 <span className="text-[10px] text-terra font-medium break-all text-center leading-tight">
-                  donkeydreamssanctuary
+                  amber
                   <br />
-                  @gmail.com
+                  @donkeydreams.org
                 </span>
               </div>
 

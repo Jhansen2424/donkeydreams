@@ -287,7 +287,7 @@ function DonatePayment() {
             <p className="text-warm-gray mt-2">
               Send to{" "}
               <span className="text-terra font-semibold">
-                donkeydreamssanctuary@gmail.com
+                amber@donkeydreams.org
               </span>
             </p>
           </div>
