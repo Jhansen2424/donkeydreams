@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Printer,
   Repeat,
+  Archive,
   CheckSquare,
 } from "lucide-react";
 import {
@@ -36,6 +37,7 @@ import { formatDate } from "@/lib/format-date";
 import { useParkingLot } from "@/lib/parking-lot-context";
 import VolunteerLoadBar from "@/components/app/VolunteerLoadBar";
 import TaskEditModal, { type TaskEditModalMode } from "@/components/app/TaskEditModal";
+import ArchivedRoutines from "@/components/app/ArchivedRoutines";
 import ExpandableText, { normalizeParagraphs } from "@/components/app/ExpandableText";
 import { Trash2 } from "lucide-react";
 
@@ -238,6 +240,7 @@ export default function TasksPage() {
     bulkMove,
     bulkAssignTo,
     bulkDelete,
+    archiveRoutines,
     resetSchedule,
     refresh,
     currentDate,
@@ -274,6 +277,8 @@ export default function TasksPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkAssignOpen, setBulkAssignOpen] = useState(false);
+  const [bulkArchiveOpen, setBulkArchiveOpen] = useState(false);
+  const [bulkArchiveDate, setBulkArchiveDate] = useState("");
 
   const toggleSelected = (id: string) =>
     setSelected((prev) => {
@@ -286,6 +291,18 @@ export default function TasksPage() {
     setSelectMode(false);
     setSelected(new Set());
     setBulkAssignOpen(false);
+    setBulkArchiveOpen(false);
+  };
+
+  // Routines behind the selected tasks (only repeating tasks can be archived).
+  const selectedTemplateIds = () => {
+    const ids = new Set<string>();
+    for (const b of schedule) {
+      for (const t of b.tasks as (ScheduleTask & { templateId?: string | null })[]) {
+        if (t.serverId && selected.has(t.serverId) && t.templateId) ids.add(t.templateId);
+      }
+    }
+    return [...ids];
   };
 
   const viewingToday = currentDate === localToday();
@@ -1064,6 +1081,9 @@ export default function TasksPage() {
         <RemindersCard />
       </div>
 
+      {/* Seasonal routines put away for now (client 11/20) */}
+      <ArchivedRoutines />
+
       {/* Multi-select action bar — floats over the page while tasks are
           selected. Everything acts on the checked tasks at once. */}
       {selectMode && (
@@ -1141,6 +1161,56 @@ export default function TasksPage() {
                       <span className="text-sm text-charcoal">{m.name}</span>
                     </button>
                   ))}
+                </div>
+              )}
+            </span>
+            <span className="relative">
+              <button
+                disabled={selected.size === 0 || bulkBusy}
+                onClick={() => setBulkArchiveOpen((v) => !v)}
+                className="inline-flex items-center gap-1 px-3 py-1.5 bg-white/10 rounded-lg text-xs font-bold hover:bg-white/25 disabled:opacity-40 transition-colors"
+              >
+                <Archive className="w-3.5 h-3.5" />
+                Archive
+              </button>
+              {bulkArchiveOpen && (
+                <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-white text-charcoal rounded-lg border border-card-border shadow-lg p-3 w-64 space-y-2">
+                  <p className="text-xs">
+                    Archive the routines behind the selected tasks for the season. One-off tasks aren&apos;t affected.
+                  </p>
+                  <label className="block text-xs">
+                    Bring them back on <span className="text-warm-gray/70">(optional)</span>
+                    <input
+                      type="date"
+                      value={bulkArchiveDate}
+                      min={localToday()}
+                      onChange={(e) => setBulkArchiveDate(e.target.value)}
+                      className="mt-1 w-full px-2 py-1 text-sm border border-card-border rounded-md focus:outline-none focus:ring-2 focus:ring-sand/50"
+                    />
+                  </label>
+                  <button
+                    disabled={bulkBusy}
+                    onClick={async () => {
+                      const ids = selectedTemplateIds();
+                      if (ids.length === 0) {
+                        window.alert("None of the selected tasks repeat, so there's nothing to archive.");
+                        return;
+                      }
+                      setBulkBusy(true);
+                      try {
+                        await archiveRoutines(ids, bulkArchiveDate || undefined);
+                        setBulkArchiveOpen(false);
+                        setBulkArchiveDate("");
+                        setSelected(new Set());
+                      } finally {
+                        setBulkBusy(false);
+                      }
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-1 px-3 py-1.5 bg-sidebar text-white rounded-lg text-xs font-bold disabled:opacity-40"
+                  >
+                    <Archive className="w-3.5 h-3.5" />
+                    Archive {selectedTemplateIds().length || ""} routine{selectedTemplateIds().length === 1 ? "" : "s"}
+                  </button>
                 </div>
               )}
             </span>
@@ -1635,7 +1705,7 @@ function TaskRow({
           )}
           {task.templateId && (
             <span
-              title="Repeats automatically — edit the task to stop it"
+              title="Repeats automatically. Open the task to change its days or archive it for the season."
               className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200"
             >
               <Repeat className="w-2.5 h-2.5" />

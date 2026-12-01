@@ -98,6 +98,12 @@ interface ScheduleContextValue {
   ) => Promise<void>;
   /** Deactivate a recurring template — future days stop getting the task. */
   stopRepeating: (templateId: string) => Promise<void>;
+  /** Archive routines for the season (client 11/20): they leave the daily
+   *  list (today's unfinished copy too) until brought back, automatically on
+   *  `resumeOn` if given. Resolves true when every one saved. */
+  archiveRoutines: (templateIds: string[], resumeOn?: string) => Promise<boolean>;
+  /** Bring an archived routine back, starting today. */
+  restoreRoutine: (templateId: string) => Promise<boolean>;
   resetSchedule: () => Promise<void>;
   refresh: (date?: string) => Promise<void>;
   /** The ISO date (YYYY-MM-DD) the schedule currently shows. */
@@ -923,6 +929,61 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
     }
   }, [refresh]);
 
+  const archiveRoutines = useCallback(
+    async (templateIds: string[], resumeOn?: string): Promise<boolean> => {
+      const ids = new Set(templateIds);
+      let ok = true;
+      for (const id of ids) {
+        try {
+          const res = await fetch("/api/tasks/templates", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, active: false, resumeOn: resumeOn || null }),
+          });
+          if (!res.ok) throw new Error((await res.json()).error || "Failed to archive");
+        } catch (e) {
+          ok = false;
+          setError(e instanceof Error ? e.message : "Failed to archive routine");
+        }
+      }
+      // Take today's unfinished copies off the list too (finished ones stay
+      // as a record of the day).
+      const copies = schedule.flatMap((b) =>
+        b.tasks.filter((t) => {
+          const tw = t as TaskWithId;
+          return tw.templateId && ids.has(tw.templateId) && !t.done && t.serverId;
+        })
+      );
+      for (const t of copies) {
+        await fetch(`/api/tasks?id=${encodeURIComponent(t.serverId!)}`, { method: "DELETE" }).catch(() => {});
+      }
+      await refresh();
+      window.dispatchEvent(new Event("dd:routines-changed"));
+      return ok;
+    },
+    [schedule, refresh]
+  );
+
+  const restoreRoutine = useCallback(
+    async (templateId: string): Promise<boolean> => {
+      try {
+        const res = await fetch("/api/tasks/templates", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: templateId, active: true }),
+        });
+        if (!res.ok) throw new Error((await res.json()).error || "Failed to bring back");
+        await refresh();
+        window.dispatchEvent(new Event("dd:routines-changed"));
+        return true;
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Failed to bring back routine");
+        return false;
+      }
+    },
+    [refresh]
+  );
+
   const setDueDate = useCallback(async (serverId: string, dueDate: string | null) => {
     const patchTask = (t: ScheduleTask): ScheduleTask =>
       t.serverId === serverId ? { ...t, dueDate: dueDate || undefined } : t;
@@ -963,6 +1024,8 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
         bulkDelete,
         setOutcome,
         stopRepeating,
+        archiveRoutines,
+        restoreRoutine,
         resetSchedule,
         refresh,
         currentDate,

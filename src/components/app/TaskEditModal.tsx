@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X, Trash2, Check, Loader2, Repeat, Copy } from "lucide-react";
+import { X, Trash2, Check, Loader2, Repeat, Copy, Archive } from "lucide-react";
 import { animals } from "@/lib/animals";
 import { volunteers } from "@/lib/volunteer-data";
 import { categoryMeta, type TaskCategory, type ScheduleTask } from "@/lib/sanctuary-data";
-import { useSchedule } from "@/lib/schedule-context";
+import { useSchedule, localToday } from "@/lib/schedule-context";
 
 const BLOCKS: Array<"AM" | "Mid" | "PM"> = ["AM", "Mid", "PM"];
 // Selectable tags. "weight" is intentionally absent (weight lives in Weight
@@ -44,7 +44,7 @@ function splitAssignees(s?: string): string[] {
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function TaskEditModal({ open, onClose, mode }: Props) {
-  const { addTask, editTask, deleteTask, duplicateTask, stopRepeating, currentDate } = useSchedule();
+  const { addTask, editTask, deleteTask, duplicateTask, archiveRoutines, currentDate } = useSchedule();
 
   // Form state
   const [text, setText] = useState("");
@@ -68,6 +68,9 @@ export default function TaskEditModal({ open, onClose, mode }: Props) {
   const [applyScope, setApplyScope] = useState<"series" | "day">("series");
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // "Archive for the season" panel (client 11/20)
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archiveReturn, setArchiveReturn] = useState("");
   // Edit mode, repeating task: the template's ACTUAL schedule, fetched on
   // open so the banner can say "Repeats: Mon & Fri" instead of leaving the
   // scope toggle's "Every day" label to be misread as the schedule. null =
@@ -383,22 +386,57 @@ export default function TaskEditModal({ open, onClose, mode }: Props) {
                   {showRepeatEditor ? "Done" : "Change days"}
                 </button>
                 <button
-                  onClick={async () => {
-                    if (!mode.task.templateId) return;
-                    setSaving(true);
-                    try {
-                      await stopRepeating(mode.task.templateId);
-                      onClose();
-                    } finally {
-                      setSaving(false);
-                    }
-                  }}
+                  onClick={() => setArchiveOpen((v) => !v)}
                   disabled={saving}
-                  className="ml-auto px-3 py-1 bg-white border border-card-border text-charcoal text-xs font-semibold rounded-lg hover:bg-cream disabled:opacity-50"
+                  className="ml-auto inline-flex items-center gap-1 px-3 py-1 bg-white border border-card-border text-charcoal text-xs font-semibold rounded-lg hover:bg-cream disabled:opacity-50"
                 >
-                  Stop repeating
+                  <Archive className="w-3.5 h-3.5" />
+                  Archive for the season
                 </button>
               </div>
+              {archiveOpen && (
+                <div className="p-3 rounded-lg bg-white border border-card-border space-y-2">
+                  <p className="text-xs text-charcoal">
+                    Takes this routine off the daily list (it&apos;s kept, with its notes and who it&apos;s for).
+                    Bring it back any time from <b>Seasonal &amp; archived</b> at the bottom of the Daily Routine.
+                  </p>
+                  <label className="flex flex-wrap items-center gap-2 text-xs text-charcoal">
+                    Bring it back on <span className="text-warm-gray/70">(optional)</span>
+                    <input
+                      type="date"
+                      value={archiveReturn}
+                      min={localToday()}
+                      onChange={(e) => setArchiveReturn(e.target.value)}
+                      className="px-2 py-1 text-sm border border-card-border rounded-md text-charcoal focus:outline-none focus:ring-2 focus:ring-sand/50"
+                    />
+                  </label>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      onClick={() => setArchiveOpen(false)}
+                      className="px-3 py-1.5 text-xs font-medium text-charcoal bg-white border border-card-border rounded-lg hover:bg-cream"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={async () => {
+                        if (!mode.task.templateId) return;
+                        setSaving(true);
+                        try {
+                          const ok = await archiveRoutines([mode.task.templateId], archiveReturn || undefined);
+                          if (ok) onClose();
+                        } finally {
+                          setSaving(false);
+                        }
+                      }}
+                      disabled={saving}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-sidebar rounded-lg hover:bg-sidebar-light disabled:opacity-50"
+                    >
+                      {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Archive className="w-3.5 h-3.5" />}
+                      Archive
+                    </button>
+                  </div>
+                </div>
+              )}
               {showRepeatEditor && templateRepeat !== null && (
                 <div>
                   <div className="flex gap-1">

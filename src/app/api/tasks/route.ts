@@ -146,6 +146,18 @@ async function materializeTemplates(date: string): Promise<void> {
     .split("T")[0];
   if (date < yesterday) return;
 
+  // Archived seasonal routines whose return date has come switch back on
+  // (sanctuary-local date). One plain statement: the Neon HTTP driver can't
+  // run Prisma's updateMany (it opens a transaction). Never allowed to stop
+  // the day's tasks from loading.
+  const localToday = new Date().toLocaleDateString("en-CA", { timeZone: "America/Phoenix" });
+  try {
+    await db.$executeRaw`UPDATE "TaskTemplate" SET "active" = true, "resumeOn" = NULL, "archivedAt" = NULL, "updatedAt" = NOW()
+      WHERE "active" = false AND "resumeOn" IS NOT NULL AND "resumeOn" <= ${localToday}`;
+  } catch (e) {
+    console.error("seasonal routine auto-return failed:", e);
+  }
+
   const templates = await db.taskTemplate.findMany({ where: { active: true } });
   if (templates.length === 0) return;
   const weekday = new Date(date + "T12:00:00Z").getUTCDay();

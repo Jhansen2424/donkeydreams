@@ -135,6 +135,12 @@ model TaskTemplate {
   defaultAssignee  String?
   note             String?
   active           Boolean @default(true)
+  // Seasonal archive (client 11/20: "archive tasks from a season, i.e. spray
+  // flies, that we can then activate the next fly season"). Set when a
+  // routine is archived; resumeOn (ISO date, optional) switches it back on
+  // automatically that morning.
+  archivedAt       DateTime?
+  resumeOn         String?
   // Weekdays this repeats on (JS getDay(): 0=Sun … 6=Sat). Empty = every day.
   repeatDays       Int[]    @default([])
   // ISO dates the user deleted this template's instance for — never

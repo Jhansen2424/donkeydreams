@@ -15,6 +15,8 @@ interface ApiTemplate {
   defaultAssignee: string | null;
   note: string | null;
   active: boolean;
+  archivedAt: string | null;
+  resumeOn: string | null;
   repeatDays: number[];
   sortOrder: number;
 }
@@ -29,6 +31,8 @@ function toApi(row: {
   defaultAssignee: string | null;
   note: string | null;
   active: boolean;
+  archivedAt?: Date | null;
+  resumeOn?: string | null;
   repeatDays: number[];
   sortOrder: number;
 }): ApiTemplate {
@@ -42,6 +46,8 @@ function toApi(row: {
     defaultAssignee: row.defaultAssignee,
     note: row.note,
     active: row.active,
+    archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
+    resumeOn: row.resumeOn ?? null,
     repeatDays: row.repeatDays,
     sortOrder: row.sortOrder,
   };
@@ -124,7 +130,26 @@ export async function PATCH(req: NextRequest) {
     if (updates.animalSpecific !== undefined) patch.animalSpecific = updates.animalSpecific || null;
     if (updates.assignedTo !== undefined) patch.defaultAssignee = updates.assignedTo || null;
     if (updates.note !== undefined) patch.note = updates.note || null;
-    if (typeof updates.active === "boolean") patch.active = updates.active;
+    // Archiving stamps the date (and an optional return date); bringing a
+    // routine back clears both.
+    if (typeof updates.active === "boolean") {
+      patch.active = updates.active;
+      if (updates.active) {
+        patch.archivedAt = null;
+        patch.resumeOn = null;
+        // Archiving removed today's copy (which marks today as skipped);
+        // bringing it back clears skips from today on so today's copy returns.
+        const current = await db.taskTemplate.findUnique({ where: { id }, select: { skipDates: true } });
+        const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Phoenix" });
+        if (current) patch.skipDates = current.skipDates.filter((d) => d < today);
+      } else {
+        patch.archivedAt = new Date();
+      }
+    }
+    if (updates.resumeOn !== undefined && updates.active !== true) {
+      patch.resumeOn =
+        typeof updates.resumeOn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(updates.resumeOn) ? updates.resumeOn : null;
+    }
     if (updates.repeatDays !== undefined) patch.repeatDays = cleanRepeatDays(updates.repeatDays);
     if (typeof updates.sortOrder === "number") patch.sortOrder = updates.sortOrder;
     if (Object.keys(patch).length === 0) {
