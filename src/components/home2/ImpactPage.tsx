@@ -341,7 +341,7 @@ export default function ImpactPage() {
         <p className="max-w-2xl mx-auto text-center text-base sm:text-lg text-warm-gray mb-10">
           Every gift, any size, goes to the herd.
         </p>
-        <Reveal className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <Reveal className="grid sm:grid-cols-3 gap-5">
           <div className="rounded-2xl border-2 border-sunset bg-peach p-6 text-center flex flex-col">
             <h3 className={`${heading} text-lg mb-2`}>Online</h3>
             <p className="text-sm text-warm-gray flex-1">
@@ -359,11 +359,6 @@ export default function ImpactPage() {
             <h3 className={`${heading} text-lg mb-2`}>Venmo</h3>
             <p className="text-sm text-warm-gray">Find us at</p>
             <p className="font-bold text-sky-dark mt-1 break-all">{GIVING.venmo}</p>
-          </div>
-          <div className="rounded-2xl border border-card-border bg-cream/50 p-6 text-center">
-            <h3 className={`${heading} text-lg mb-2`}>Zelle</h3>
-            <p className="text-sm text-warm-gray">Send to</p>
-            <p className="font-bold text-sky-dark mt-1 break-all">{GIVING.zelle}</p>
           </div>
           <div className="rounded-2xl border border-card-border bg-cream/50 p-6 text-center">
             <h3 className={`${heading} text-lg mb-2`}>Mail a Check</h3>
@@ -434,8 +429,8 @@ export default function ImpactPage() {
                 <Heart className="w-10 h-10 text-sky-dark" />
                 <p className="text-lg font-extrabold text-charcoal">Online checkout is almost ready</p>
                 <p className="text-sm text-warm-gray max-w-sm">
-                  Until it is, you can give through Venmo at <strong>{GIVING.venmo}</strong>, Zelle to{" "}
-                  <strong>{GIVING.zelle}</strong>, or by mailing a check to {GIVING.mail.join(", ")}.
+                  Until it is, you can give through Venmo at <strong>{GIVING.venmo}</strong> or by
+                  mailing a check to {GIVING.mail.join(", ")}.
                 </p>
                 <button
                   onClick={() => setModal(null)}

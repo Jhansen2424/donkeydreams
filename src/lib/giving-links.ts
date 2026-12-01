@@ -32,7 +32,6 @@ export const GIVING = {
   contact: { email: "amber@donkeydreams.org", saveMoreFamiliesSubject: "Save More Families" },
   // Carried over from the previous donate page — confirm still current.
   venmo: "@DonkeyDreamsSanctuary",
-  zelle: "amber@donkeydreams.org",
   // Address from the approved 10/8 copy doc footer (the old page listed a
   // Littlefield PO box) — confirm which one takes mailed checks.
   mail: ["Donkey Dreams Sanctuary", "3900 N Stockton Hill Rd, Ste B368", "Kingman, AZ 86409"],
