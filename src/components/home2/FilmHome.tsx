@@ -1042,9 +1042,9 @@ const UNLOCK = "__unlock";
 // speaking, fading out on the last screen. Levels go through Web Audio
 // because iPhones ignore an audio element's volume setting. No file, no
 // music: the film plays as before.
-// Track: "Spanish" by nastelbom, from Pixabay (Pixabay Content License:
-// free for websites, no credit required). Trimmed and looped seamlessly
-// (its last 4s blend into its first 4s) and leveled to the narration.
+// Track: "Spanish Guitar Loop", supplied by Edj (12/3; the music from the
+// sanctuary's YouTube video, from Envato). Looped seamlessly (its last 3s
+// blend into its first 3s) and leveled to the narration.
 const MUSIC_SRC = "/audio/film/music.mp3";
 const MUSIC_BED = 0.22; // between lines
 const MUSIC_UNDER_VOICE = 0.1; // while Amber is speaking
